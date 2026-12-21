@@ -1,0 +1,53 @@
+Windows12_chatgpt_version - Build 08
+=====================================
+
+Incremental update over Build 07. The existing x86-64 kernel, Limine 12.11.3,
+Setup-first Live ISO flow, desktop, apps, .EXR validation, .W12 pages, RAM package
+cache and double-buffered compositor are preserved.
+
+Changes
+-------
+- Updated all visible Setup/OOBE/system labels for PT-BR with ASCII-safe text so the
+  5x7 bitmap font never renders broken accented characters.
+- Added OOBE language/region/keyboard selection and persisted those selections again
+  when OOBE is completed.
+- Persisted the local username and load it for the installed system login screen.
+- Fixed the offline preference file length for the shorter LOCAL-ONLY=NO setting.
+- ATA waits are bounded at 10,000,000 polls for IDENTIFY/BSY/DRQ/completion paths.
+- Primary/secondary master/slave scan remains explicit for 0x1F0/0x3F6 and
+  0x170/0x376 channel pairs.
+- Restored Build 05 transaction write semantics: w12_ata_write completes PIO
+  sector writes but does not issue CACHE FLUSH on every call. FAT32 and Setup
+  flush at operation boundaries, avoiding flush storms on new VMware VMDKs.
+- Added FORMAT.EXR built-in app id 5. The generated setup/format.exr package is
+  stored in W12PACK, installed at /SETUP/FORMAT.EXR and /WINDOWS12/APPS/FORMAT.EXR,
+  and exposed in the Files app.
+- FORMAT.EXR uses one explicit confirmation, clears the MBR, clears primary/backup
+  FAT32 Windows12 boot markers when present, flushes, and switches the live kernel
+  directly to Setup. An absent volume marker does not block the MBR reset.
+- FORMAT.EXR does not wipe the filesystem's free-data area or file clusters. The
+  disk is made unbootable until Setup reinstalls the boot records and Limine.
+
+Preserved features
+------------------
+- x86-64 kernel and Limine 12.11.3.
+- Fullscreen Live ISO Setup and installed-disk direct-to-desktop boot mode.
+- Existing desktop, PS/2 mouse/keyboard, Edgre .W12 pages, Files and built-in apps.
+- W12PACK RAM cache and double-buffered framebuffer compositor.
+- ATA PIO LBA28/LBA48, 400 ns Alternate Status delay, ERR/DF checks and E7 flush.
+- FAT32 MBR/BPB/FSInfo/backup/FAT/root metadata formatting with free-data area left intact.
+
+Validation
+----------
+- Kernel compiled with -Wall -Wextra -Werror; no unresolved kernel symbols.
+- Host tests pass for FAT32, installer payloads, PT-BR/ABNT2 locale persistence,
+  OOBE username/preferences persistence, FORMAT.EXR id 5, marker clearing,
+  installed-file readback, Limine MBR/stage2 comparison, and ISO BIOS/UEFI structure.
+- The test disk is RAM-backed. The Build 08 installation was tested successfully in
+  VMware Workstation Pro using an IDE virtual disk. QEMU runtime has not been tested.
+
+Known limitations
+-----------------
+- No TCP/IP/Internet stack; Edgre uses local .W12 pages.
+- EXR1 dispatches only whitelisted built-in apps; it is not an arbitrary native ELF loader.
+- Installed-disk boot is BIOS/MBR; the Live ISO also has UEFI boot.
